@@ -1,9 +1,10 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import db from "../db/db.js";
+import { sendFirstLoginWelcomeEmail } from "../services/firstLoginWelcomeEmail.js";
 
 export const AdminRegister = async (req, res) => {
-    const { first_name, last_name, country, phone_no, email, password, confirm_password } = req.body;
+    const { first_name, last_name, country, country_code, phone_no, email, password, confirm_password } = req.body;
 
     const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailPattern.test(email)) {
@@ -31,6 +32,17 @@ export const AdminRegister = async (req, res) => {
                         if (err) {
                             return res.status(500).json({ message: "Error while registering you", success: false });
                         }
+                        sendFirstLoginWelcomeEmail({
+                            id: result.insertId,
+                            first_name,
+                            last_name,
+                            country,
+                            country_code,
+                            phone_no,
+                            email,
+                        }).catch((emailError) => {
+                            console.error("Could not send first-login welcome email:", emailError);
+                        });
                         return res.status(200).json({ message: "User Registered Successfully", success: true });
                     }
                 );
@@ -55,7 +67,7 @@ export const AdminLogin = async (req, res) => {
                     const token = jwt.sign(
                         { id: result[0].id, email: result[0].email },
                         process.env.JWT_SECRET,
-                        { expiresIn: "1d" }
+                        { expiresIn: "365d" }
                     );
                     return res.status(200).json({ message: "Login successfull.", success: true, token: token, userId: result[0].id });
                 } else {
