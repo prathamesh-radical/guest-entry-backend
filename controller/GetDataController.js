@@ -1,4 +1,5 @@
 import db from "../db/db.js";
+import { ensureEmailVerificationStatusColumn } from "../services/emailVerificationStatus.js";
 
 export const GetApartment = async (req, res) => {
     try {
@@ -41,6 +42,7 @@ export const GetVisitor = async (req, res) => {
 
 export const GetUser = async (req, res) => {
     try {
+        await ensureEmailVerificationStatusColumn();
         db.query("SELECT * FROM registration WHERE id = ?", [req?.query?.user_id], async (err, result) => {
             if (err) {
                 return res.status(500).json({ message: "Error fetching values", success: false });
